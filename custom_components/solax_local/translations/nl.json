@@ -9,7 +9,8 @@
           "host": "Host",
           "inverter_type": "Omvormer type",
           "serial": "Serienummer",
-          "scan_interval": "Controlefrequentie (seconden)"
+          "scan_interval": "Controlefrequentie (seconden)",
+          "auto_hide_ap": "Setup-toegangspunt automatisch verbergen"
         }
       }
     },
@@ -24,7 +25,8 @@
         "description": "Wijzig de host of de controlefrequentie van de omvormer.",
         "data": {
           "host": "Host",
-          "scan_interval": "Controlefrequentie (seconden)"
+          "scan_interval": "Controlefrequentie (seconden)",
+          "auto_hide_ap": "Setup-toegangspunt automatisch verbergen"
         }
       }
     }
@@ -57,10 +59,12 @@
       "last_update": { "name": "Laatste update" }
     },
     "binary_sensor": {
-      "online": { "name": "Online" }
+      "online": { "name": "Online" },
+      "ap_visible": { "name": "Setup-AP zichtbaar" }
     },
     "switch": {
-      "switch": { "name": "Status" }
+      "switch": { "name": "Status" },
+      "auto_hide_ap": { "name": "Setup-AP automatisch verbergen" }
     },
     "number": {
       "power_ratio": { "name": "Productieratio" }

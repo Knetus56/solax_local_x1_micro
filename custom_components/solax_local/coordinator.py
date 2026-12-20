@@ -11,6 +11,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
+from .solax_api import get_ap_visibility, set_ap_visibility
 from .solax_protocol import fetch_inverter_state, offline_state
 
 _LOGGER = logging.getLogger(__name__)
@@ -31,6 +32,7 @@ class SolaxDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         serial: str,
         model: str,
         scan_interval: int = DEFAULT_SCAN_INTERVAL,
+        auto_hide_ap: bool = True,
     ) -> None:
         super().__init__(
             hass,
@@ -42,6 +44,8 @@ class SolaxDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.serial = serial
         self.model = model
         self.session = async_get_clientsession(hass)
+        self.auto_hide_ap = auto_hide_ap
+        self._ap_hide_attempts = 0
 
     @property
     def device_info(self) -> dict[str, Any]:
@@ -114,13 +118,40 @@ class SolaxDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if same_day and previous_prod_auj is not None and data["prod_auj"] < previous_prod_auj:
                 data["prod_auj"] = previous_prod_auj
 
+    async def _async_update_ap_state(self, online: Any) -> bool | None:
+        if not online:
+            return None
+        visible = await get_ap_visibility(self.session, self.host, self.serial)
+        if visible is True:
+            if not self.auto_hide_ap:
+                self._ap_hide_attempts = 0
+                return visible
+            if self._ap_hide_attempts >= 1:
+                _LOGGER.debug(
+                    "_async_update_ap_state: AP still visible for %s after %d hide attempt(s), re-sending",
+                    self.serial,
+                    self._ap_hide_attempts,
+                )
+            self._ap_hide_attempts += 1
+            await set_ap_visibility(self.session, self.host, self.serial, False)
+            return visible
+        if visible is False:
+            self._ap_hide_attempts = 0
+        return visible
+
     async def _async_update_data(self) -> dict[str, Any]:
         try:
             if self._is_solidly_night():
                 _LOGGER.debug("Skipping request: solidly night for %s", self.serial)
                 data = offline_state(self.host, self.serial)
+                data["ap_visible"] = None
             else:
                 data = await fetch_inverter_state(self.session, self.host, self.serial)
+                try:
+                    data["ap_visible"] = await self._async_update_ap_state(data.get("online"))
+                except Exception as err:
+                    _LOGGER.debug("_async_update_data: AP state update failed for %s: %s", self.serial, err)
+                    data["ap_visible"] = None
             self._apply_persistence(data)
             data["last_update"] = datetime.now(timezone.utc)
             return data

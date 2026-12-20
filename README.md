@@ -12,6 +12,7 @@ A [Home Assistant](https://www.home-assistant.io/) integration to control and mo
 - 🕐 **History**: last-update timestamp
 - 🌍 **Multi-inverter support**: X1 Micro 2-in-1
 - 🔐 **Local connection**: no cloud, fully local
+- 🛡️ **Auto-hide setup AP**: hides the inverter's open setup hotspot that the firmware keeps re-broadcasting after Wi-Fi setup
 - 🇫🇷 **Localized UI**: French, English and Dutch (entities fully translated according to Home Assistant's language)
 - ⚙️ **Editable afterwards**: change the IP address or the poll interval without recreating the integration
 - 🌙 **Automatic night pause**: no unnecessary requests overnight (based on sunset/sunrise, 1h margin)
@@ -41,7 +42,9 @@ A [Home Assistant](https://www.home-assistant.io/) integration to control and mo
 ## 🔌 Control Entities
 
 - **Binary Sensor**: online/offline status
+- **Binary Sensor**: setup AP visibility (real state read from the inverter)
 - **Switch**: turn the inverter on/off
+- **Switch**: auto-hide setup AP (feature on/off, enabled by default)
 - **Number**: production ratio (0-100%) - read directly from the inverter at Home Assistant startup, on every inverter reconnection, and after every change
 
 ## 🔄 Services
@@ -151,7 +154,19 @@ Concretely: if the sun sets at 8:00 PM, the integration keeps polling the invert
 
 **Effect on sensors during the pause**: same as a regular network error — instantaneous readings (power, voltage, current, frequency, temperature) go to `0`, `mode` shows "Unknown", `prod_auj`/`prod_total` keep their last known value (see next section). The `binary_sensor.online` sensor turns `Off`.
 
-This pause isn't configurable yet (no on/off toggle or margin setting in the UI) — open an issue on the repo if you need one.
+This pause isn't configurable yet (no on/off toggle or margin setting in the UI) - open an issue on the repo if you need one.
+
+### Auto-hide setup AP (security)
+
+The X1 Micro broadcasts an **open setup Wi-Fi network named after its serial number** so the initial Wi-Fi configuration can be done from the SolaX app. Once the inverter has joined your own network this network should be hidden - but due to a firmware bug it is broadcast again **on every inverter startup**, and anyone can join it.
+
+When the feature is on (the default), the integration enforces a simple invariant during the day: on each poll cycle, if the setup AP is visible, a "hide-AP" command (`/api/wifi/setSsidVisibility`, `show:0`) is sent to the inverter. The next poll cycle re-reads the real state and re-applies if needed, so an inverter that re-enabled the hotspot after a restart is fixed within one poll interval. During the night pause nothing is sent (the inverter is unreachable anyway); the first poll after the pause lifts is where enforcement happens.
+
+- **Switch entity `Auto-hide setup AP`**: master toggle for the whole feature - turns the continuous hide mechanism itself on or off. Turning it **off** stops the automatic re-hiding and restores the AP to visible (`show:1`), fully reverting to the firmware default. Turning it **on** hides the AP and (re)enables the self-healing enforcement described above. Also configurable in the integration options (⚙️ Configure).
+- **Binary sensor `Setup AP visible`**: the real AP state as reported by the inverter (`netSet.show` in `/api/sys/info`). Unknown during the night pause (no data).
+- If a hide command repeatedly has no effect (e.g. firmware without this API), the integration keeps retrying once per poll cycle and logs a debug message.
+
+> **Note:** this hides the network (stops the SSID broadcast) - it does **not** disable the access point. The AP itself stays active in the current firmware, so someone who knows the exact network name (the inverter's serial number) can still join it manually as a hidden network, without a password. No known API fully switches the setup AP off.
 
 ### DIAGNOSTIC entities
 

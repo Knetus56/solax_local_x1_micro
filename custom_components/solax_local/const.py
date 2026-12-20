@@ -3,6 +3,8 @@ CONF_HOST = "host"
 CONF_SERIAL = "serial"
 CONF_SCAN_INTERVAL = "scan_interval"
 DEFAULT_SCAN_INTERVAL = 300
+CONF_AUTO_HIDE_AP = "auto_hide_ap"
+DEFAULT_AUTO_HIDE_AP = True
 
 # Config flow constants
 CONF_INVERTER_TYPE = "inverter_type"
