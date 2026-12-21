@@ -9,7 +9,8 @@
           "host": "Hôte",
           "inverter_type": "Type d'onduleur",
           "serial": "Numéro de série",
-          "scan_interval": "Intervalle de scan (secondes)"
+          "scan_interval": "Intervalle de scan (secondes)",
+          "auto_hide_ap": "Masquer automatiquement le point d'accès de configuration"
         }
       }
     },
@@ -24,7 +25,8 @@
         "description": "Modifiez l'hôte ou l'intervalle de scan de l'onduleur.",
         "data": {
           "host": "Hôte",
-          "scan_interval": "Intervalle de scan (secondes)"
+          "scan_interval": "Intervalle de scan (secondes)",
+          "auto_hide_ap": "Masquer automatiquement le point d'accès de configuration"
         }
       }
     }
@@ -57,10 +59,12 @@
       "last_update": { "name": "Dernière mise à jour" }
     },
     "binary_sensor": {
-      "online": { "name": "En ligne" }
+      "online": { "name": "En ligne" },
+      "ap_visible": { "name": "Point d'accès de configuration visible" }
     },
     "switch": {
-      "switch": { "name": "État" }
+      "switch": { "name": "État" },
+      "auto_hide_ap": { "name": "Masquage automatique de l'AP" }
     },
     "number": {
       "power_ratio": { "name": "Ratio de production" }

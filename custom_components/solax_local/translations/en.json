@@ -9,7 +9,8 @@
           "host": "Host",
           "inverter_type": "Inverter type",
           "serial": "Serial number",
-          "scan_interval": "Scan interval (seconds)"
+          "scan_interval": "Scan interval (seconds)",
+          "auto_hide_ap": "Auto-hide the setup access point"
         }
       }
     },
@@ -24,7 +25,8 @@
         "description": "Update the inverter's host or scan interval.",
         "data": {
           "host": "Host",
-          "scan_interval": "Scan interval (seconds)"
+          "scan_interval": "Scan interval (seconds)",
+          "auto_hide_ap": "Auto-hide the setup access point"
         }
       }
     }
@@ -57,10 +59,12 @@
       "last_update": { "name": "Last update" }
     },
     "binary_sensor": {
-      "online": { "name": "Online" }
+      "online": { "name": "Online" },
+      "ap_visible": { "name": "Setup AP visible" }
     },
     "switch": {
-      "switch": { "name": "State" }
+      "switch": { "name": "State" },
+      "auto_hide_ap": { "name": "Auto-hide setup AP" }
     },
     "number": {
       "power_ratio": { "name": "Power ratio" }

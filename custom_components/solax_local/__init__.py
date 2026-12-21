@@ -1,14 +1,18 @@
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall
 
 from .const import (
+    CONF_AUTO_HIDE_AP,
     CONF_HOST,
     CONF_INVERTER_TYPE,
     CONF_SCAN_INTERVAL,
     CONF_SERIAL,
+    DEFAULT_AUTO_HIDE_AP,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     INVERTER_TYPES,
@@ -41,12 +45,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     scan_interval = entry.options.get(
         CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
     )
+    auto_hide_ap = entry.options.get(
+        CONF_AUTO_HIDE_AP, entry.data.get(CONF_AUTO_HIDE_AP, DEFAULT_AUTO_HIDE_AP)
+    )
     coordinator = SolaxDataUpdateCoordinator(
         hass,
         host,
         entry.data[CONF_SERIAL],
         model,
         scan_interval,
+        auto_hide_ap,
     )
     await coordinator.async_config_entry_first_refresh()
 
@@ -59,6 +67,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Reload the entry when its options change (e.g. host or scan_interval)."""
+    coordinator = hass.data.get(DOMAIN, {}).get(entry.entry_id)
+    if coordinator is not None:
+        new_host = entry.options.get(CONF_HOST, entry.data[CONF_HOST])
+        new_scan_interval = entry.options.get(
+            CONF_SCAN_INTERVAL, entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
+        )
+        if coordinator.host == new_host and coordinator.update_interval == timedelta(seconds=new_scan_interval):
+            coordinator.auto_hide_ap = entry.options.get(
+                CONF_AUTO_HIDE_AP, entry.data.get(CONF_AUTO_HIDE_AP, DEFAULT_AUTO_HIDE_AP)
+            )
+            return
     await hass.config_entries.async_reload(entry.entry_id)
 
 

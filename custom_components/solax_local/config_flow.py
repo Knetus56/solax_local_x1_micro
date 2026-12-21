@@ -16,10 +16,12 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
+    CONF_AUTO_HIDE_AP,
     CONF_HOST,
     CONF_INVERTER_TYPE,
     CONF_SCAN_INTERVAL,
     CONF_SERIAL,
+    DEFAULT_AUTO_HIDE_AP,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
     INVERTER_TYPE_X1_MICRO_2IN1,
@@ -43,6 +45,7 @@ STEP_USER_DATA_SCHEMA = vol.Schema(
         ),
         vol.Required(CONF_SERIAL): str,
         vol.Optional(CONF_SCAN_INTERVAL, default=DEFAULT_SCAN_INTERVAL): int,
+        vol.Optional(CONF_AUTO_HIDE_AP, default=DEFAULT_AUTO_HIDE_AP): bool,
     }
 )
 
@@ -78,6 +81,7 @@ class SolaxConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_INVERTER_TYPE: inverter_type,
                         CONF_SERIAL: serial_number,
                         CONF_SCAN_INTERVAL: user_input.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
+                        CONF_AUTO_HIDE_AP: user_input.get(CONF_AUTO_HIDE_AP, DEFAULT_AUTO_HIDE_AP),
                     },
                 )
 
@@ -113,6 +117,10 @@ class SolaxOptionsFlow(config_entries.OptionsFlow):
             CONF_SCAN_INTERVAL,
             self.config_entry.data.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL),
         )
+        current_auto_hide_ap = self.config_entry.options.get(
+            CONF_AUTO_HIDE_AP,
+            self.config_entry.data.get(CONF_AUTO_HIDE_AP, DEFAULT_AUTO_HIDE_AP),
+        )
 
         options_schema = vol.Schema(
             {
@@ -120,6 +128,7 @@ class SolaxOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(
                     CONF_SCAN_INTERVAL, default=current_scan_interval
                 ): int,
+                vol.Required(CONF_AUTO_HIDE_AP, default=current_auto_hide_ap): bool,
             }
         )
         return self.async_show_form(step_id="init", data_schema=options_schema)
